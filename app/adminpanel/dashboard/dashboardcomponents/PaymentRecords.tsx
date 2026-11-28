@@ -61,7 +61,7 @@ const PAYMENT_METHODS = [
   'Cash',
 ];
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-558e.up.railway.app';
+const API = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-d24c3971.up.railway.app';
 
 // ─── Dropdown Component ───────────────────────────────────────────────────────
 

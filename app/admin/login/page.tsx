@@ -115,7 +115,7 @@ export default function AdminLogin() {
     }
 
     try {
-      const response = await fetch('https://loan-backend-production-558e.up.railway.app/api/users/add', {
+      const response = await fetch('https://loan-backend-production-d24c3971.up.railway.app/api/users/add', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

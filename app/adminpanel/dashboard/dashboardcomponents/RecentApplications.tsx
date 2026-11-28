@@ -109,7 +109,7 @@ interface TableRow {
 // ─────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-558e.up.railway.app/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-d24c3971.up.railway.app/api';
 
 const getImageUrl = (imagePath: string) => {
   if (!imagePath) return '';

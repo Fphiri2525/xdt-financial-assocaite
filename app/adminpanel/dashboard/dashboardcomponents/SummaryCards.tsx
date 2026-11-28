@@ -51,7 +51,7 @@ export const SummaryCards: React.FC = () => {
         setError(null);
 
         // Direct API call to your working endpoint
-        const response = await fetch('https://loan-backend-production-558e.up.railway.app/api/loans/summary');
+        const response = await fetch('https://loan-backend-production-d24c3971.up.railway.app/api/loans/summary');
         
         if (!response.ok) {
           throw new Error(`API responded with status: ${response.status}`);
