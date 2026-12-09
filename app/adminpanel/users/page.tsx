@@ -24,7 +24,7 @@ interface ToastState {
 }
 
 // ── API Layer ──────────────────────────────────────────────────────────────────
-const BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'https://loan-backend-production-558e.up.railway.app') + '/api/users';
+const BASE = (process.env.NEXT_PUBLIC_API_URL ?? 'https://loan-backend-production-d24c3971.up.railway.app') + '/api/users';
 
 async function apiGetAllUsers(): Promise<User[]> {
   const res = await fetch(`${BASE}/all`, { cache: 'no-store' });

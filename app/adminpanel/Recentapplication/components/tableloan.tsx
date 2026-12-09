@@ -117,14 +117,13 @@ interface DateRange {
 // ─────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-558e.up.railway.app/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-d24c3971.up.railway.app';
 
 const getImageUrl = (imagePath: string) => {
   if (!imagePath) return '';
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) return imagePath;
   return `${API_BASE_URL.replace('/api', '')}/uploads/${imagePath.replace(/^\/+/, '')}`;
 };
-
 // ─────────────────────────────────────────────
 // Helper Functions for Filtering
 // ─────────────────────────────────────────────

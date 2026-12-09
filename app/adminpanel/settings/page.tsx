@@ -16,7 +16,7 @@ interface UserData {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const API_BASE = 'https://loan-backend-production-558e.up.railway.app/api';
+const API_BASE = 'https://loan-backend-production-d24c3971.up.railway.app/api';
 
 // ─── UI Primitives ────────────────────────────────────────────────────────────
 
