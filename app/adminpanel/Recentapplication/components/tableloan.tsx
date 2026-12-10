@@ -117,13 +117,24 @@ interface DateRange {
 // ─────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://loan-backend-production-d24c3971.up.railway.app';
+// Server root, e.g. https://loan-backend-production-d24c3971.up.railway.app
+const SERVER_ROOT = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://loan-backend-production-d24c3971.up.railway.app'
+)
+  .replace(/\/+$/, '')      // strip trailing slashes
+  .replace(/\/api$/, '');   // strip /api if it was included in the env var
 
+// All backend routes are mounted under /api in server.js
+const API_BASE_URL = `${SERVER_ROOT}/api`;
+
+// Uploaded files are served from the server root at /uploads (not under /api)
 const getImageUrl = (imagePath: string) => {
   if (!imagePath) return '';
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) return imagePath;
-  return `${API_BASE_URL.replace('/api', '')}/uploads/${imagePath.replace(/^\/+/, '')}`;
+  return `${SERVER_ROOT}/uploads/${imagePath.replace(/^\/+/, '').replace(/^uploads\//, '')}`;
 };
+
 // ─────────────────────────────────────────────
 // Helper Functions for Filtering
 // ─────────────────────────────────────────────
@@ -224,7 +235,6 @@ function DeleteConfirmModal({
 
         {/* Body */}
         <div className="px-6 py-5 space-y-4">
-          {/* Warning */}
           <div className="flex items-start gap-3 p-3.5 bg-red-50 border border-red-200 rounded-xl">
             <AlertCircle size={16} className="text-red-500 mt-0.5 shrink-0" />
             <div className="text-sm text-red-700">
@@ -233,7 +243,6 @@ function DeleteConfirmModal({
             </div>
           </div>
 
-          {/* Loan Info */}
           <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-slate-500">Loan Reference</span>
@@ -256,7 +265,6 @@ function DeleteConfirmModal({
             </div>
           </div>
 
-          {/* Reason */}
           <div>
             <label className="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-2">
               Reason for Deletion
@@ -408,13 +416,13 @@ function LoanActions({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: action }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const emailNote = data.email_notification_sent ? ' Email sent to applicant.' : '';
         showToast(`Loan ${action} successfully.${emailNote}`, 'success');
         onStatusChange(loanId, action);
       } else {
-        showToast(`Failed to ${action} loan: ${data.message || 'Unknown error'}`, 'error');
+        showToast(`Failed to ${action} loan: ${data.message || `HTTP ${res.status}`}`, 'error');
       }
     } catch {
       showToast('Network error — make sure the backend server is running.', 'error');
@@ -504,7 +512,7 @@ function SectionCard({ icon: Icon, title, children }: { icon: React.ElementType;
 }
 
 function CollateralSection({ collateral }: { collateral: Collateral[] }) {
-  const totalValue = collateral.reduce((s, c) => s + (c.estimated_value || 0), 0);
+  const totalValue = collateral.reduce((s, c) => s + (Number(c.estimated_value) || 0), 0);
   return (
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
       <div className="flex items-center justify-between px-5 py-3.5 bg-slate-50 border-b border-slate-200">
@@ -542,7 +550,7 @@ function CollateralSection({ collateral }: { collateral: Collateral[] }) {
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Est. Value</p>
-                  <p className="text-sm font-bold text-emerald-600">K{(coll.estimated_value || 0).toLocaleString()}</p>
+                  <p className="text-sm font-bold text-emerald-600">K{(Number(coll.estimated_value) || 0).toLocaleString()}</p>
                 </div>
               </div>
               <div className="px-4 py-3 space-y-4">
@@ -654,8 +662,9 @@ export default function RecentApplications() {
       setLoading(true);
       setError(null);
 
+      // GET https://<server>/api/profile/all-details
       const res = await fetch(`${API_BASE_URL}/profile/all-details`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} from ${API_BASE_URL}/profile/all-details`);
       const data: ApiResponse = await res.json();
 
       setAllDetails(data.data ?? []);
@@ -663,7 +672,7 @@ export default function RecentApplications() {
       const tableRows: TableRow[] = [];
       (data.data ?? []).forEach((ud) => {
         if (!ud?.user || !Array.isArray(ud.loans)) return;
-        const totalCollateralValue = (ud.collateral ?? []).reduce((s, c) => s + (c.estimated_value || 0), 0);
+        const totalCollateralValue = (ud.collateral ?? []).reduce((s, c) => s + (Number(c.estimated_value) || 0), 0);
         ud.loans.forEach((loan) => {
           let loanType = 'Personal';
           if (ud.collateral && ud.collateral.length > 0) loanType = 'Business';
@@ -676,11 +685,11 @@ export default function RecentApplications() {
             national_id:       ud.user.national_id || '—',
             email:             ud.user.email || '—',
             phone:             ud.user.phone || '—',
-            loan_amount:       loan.loan_amount || 0,
+            loan_amount:       Number(loan.loan_amount) || 0,
             status:            loan.status || 'pending',
             duration_weeks:    loan.duration_weeks || 0,
-            interest_rate:     loan.interest_rate || 0,
-            total_repayment:   loan.total_repayment || 0,
+            interest_rate:     Number(loan.interest_rate) || 0,
+            total_repayment:   Number(loan.total_repayment) || 0,
             employment_status: ud.employment?.employment_status || 'N/A',
             collateral_count:  (ud.collateral ?? []).length,
             collateral_value:  totalCollateralValue,
@@ -729,15 +738,15 @@ export default function RecentApplications() {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
+      // DELETE https://<server>/api/loans/:loan_id
       const res = await fetch(`${API_BASE_URL}/loans/${deleteTarget.loanId}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason, deleted_by: 'admin' }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        // Remove loan from all state
         setAllRows((prev) => prev.filter((r) => r.loan_id !== deleteTarget.loanId));
         setSelectedDetail((prev) => {
           if (!prev) return prev;
@@ -750,7 +759,7 @@ export default function RecentApplications() {
         });
         setToast({ message: `Loan XT-${deleteTarget.loanId} deleted successfully. Applicant notified via email.`, type: 'success' });
       } else {
-        setToast({ message: data.message || 'Failed to delete loan.', type: 'error' });
+        setToast({ message: data.message || `Failed to delete loan (HTTP ${res.status}).`, type: 'error' });
       }
     } catch {
       setToast({ message: 'Network error — could not delete loan.', type: 'error' });
@@ -768,8 +777,9 @@ export default function RecentApplications() {
     setDateRange({ start: '', end: '' });
   };
 
-  const fmt = (v: number) => `K${(v ?? 0).toLocaleString()}`;
-  const fmtPct = (r: number) => `${((r || 0) * 100).toFixed(0)}%`;
+  const fmt = (v: number) => `K${(Number(v) || 0).toLocaleString()}`;
+  // Backend stores the rate as a percentage (10 = 10%), so don't multiply by 100
+  const fmtPct = (r: number) => `${Number(r) || 0}%`;
   const pendingCount = filteredRows.filter((r) => (loanStatuses[r.loan_id] ?? r.status) === 'pending').length;
 
   if (loading) {
@@ -797,10 +807,8 @@ export default function RecentApplications() {
 
   return (
     <>
-      {/* Global Toast */}
       {toast && <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />}
 
-      {/* Delete Confirm Modal */}
       {deleteTarget && (
         <DeleteConfirmModal
           loanId={deleteTarget.loanId}
@@ -915,7 +923,6 @@ export default function RecentApplications() {
                               View
                               <ChevronRight size={12} className="-ml-0.5" />
                             </button>
-                            {/* ── Delete button in table ── */}
                             <button
                               onClick={() => handleDeleteClick(row.loan_id, row.applicant_name, row.loan_amount, liveStatus)}
                               className="flex items-center gap-1.5 text-sm text-red-600 hover:text-white font-semibold
@@ -1046,12 +1053,11 @@ export default function RecentApplications() {
                               <Clock size={12} />
                               {loan.duration_weeks} weeks
                             </div>
-                            {/* ── Delete button in modal ── */}
                             <button
                               onClick={() => handleDeleteClick(
                                 loan.loan_id,
                                 selectedDetail.user.username,
-                                loan.loan_amount,
+                                Number(loan.loan_amount) || 0,
                                 liveStatus
                               )}
                               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold
